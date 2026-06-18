@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoFogo - Monitoramento Nacional de Queimadas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           1. DESIGN SYSTEM & VARIAVEIS (Futurista Ecológico / Glassmorphism)
+           ========================================================================== */
+        :root {
+            /* Modo Escuro Padrão */
+            --bg-dark: #0a0f0d;
+            --surface: rgba(18, 26, 23, 0.65);
+            --surface-border: rgba(52, 211, 153, 0.15);
+            --primary-neon: #10b981; /* Verde Neon/Esmeralda */
+            --primary-glow: rgba(16, 185, 129, 0.4);
+            --text-white: #f3f4f6;
+            --text-muted: #9ca3af;
+            --input-bg: rgba(255, 255, 255, 0.05);
+            
+            /* Status de Emergência */
+            --status-emergencia: #ef4444; /* Vermelho */
+            --status-andamento: #f59e0b;  /* Amarelo */
+            --status-resolvido: #10b981;  /* Verde */
+        }
+
+        [data-theme="light"] {
+            /* Modo Claro Adaptado */
+            --bg-dark: #f0f5f3;
+            --surface: rgba(255, 255, 255, 0.8);
+            --surface-border: rgba(16, 185, 129, 0.3);
+            --primary-neon: #059669;
+            --primary-glow: rgba(5, 150, 105, 0.2);
+            --text-white: #111827;
+            --text-muted: #4b5563;
+            --input-bg: #ffffff;
+            
+            --status-emergencia: #dc2626;
+            --status-andamento: #d97706;
+            --status-resolvido: #059669;
+        }
+
+        html {
+            font-size: 14px; /* Ajustado levemente para caber melhor na tela do celular simulado */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s, border-color 0.3s, color 0.2s, transform 0.2s;
+        }
+
+        /* Envelopamento Global do Celular no centro da tela do PC */
+        body {
+            background-color: #18181b;
+            color: var(--text-white);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 0;
+        }
+
+        /* Container que simula o Smartphone Físico externo */
+        .device-wrapper {
+            width: 395px;
+            height: 844px;
+            border: 14px solid #27272a;
+            border-radius: 48px;
+            background-color: var(--bg-dark);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Entalhe/Notch superior do celular */
+        .device-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 25px;
+            background: #27272a;
+            border-bottom-left-radius: 18px;
+            border-bottom-right-radius: 18px;
+            z-index: 2000;
+        }
+
+        /* Área interna do sistema operacional simulado */
+        .device-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.03) 0%, transparent 40%);
+        }
+
+        /* Customização da barra de rolagem interna do celular */
+        .device-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .device-content::-webkit-scrollbar-thumb {
+            background: var(--surface-border);
+            border-radius: 4px;
+        }
+
+        /* Foco de acessibilidade visível para navegação via teclado */
+        *:focus-visible {
+            outline: 3px solid var(--primary-neon);
+            outline-offset: 3px;
+        }
+
+        /* Utilidades de Glassmorphism */
+        .glass-panel {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--surface-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Nav Bar Adaptada para Celular */
+        header {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid var(--surface-border);
+            background: rgba(10, 15, 13, 0.9);
+            backdrop-filter: blur(10px);
+            padding-top: 20px; /* Espaço para o Notch */
+        }
+
+        [data-theme="light"] header {
+            background: rgba(240, 245, 243, 0.9);
+        }
+
+        .nav-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            padding: 1rem;
+        }
+
+        .nav-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-white);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: var(--primary-neon);
+            text-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* Controles de Acessibilidade superiores */
+        .accessibility-bar {
+            display: flex;
+            gap: 0.3rem;
+            align-items: center;
+        }
+
+        .access-btn {
+            background: var(--input-bg);
+            border: 1px solid var(--surface-border);
+            color: var(--text-white);
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .access-btn:hover {
+            border-color: var(--primary-neon);
+        }
+
+        /* Menu em formato de aba deslizante ou empilhada nativa de app */
+        nav {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 0.2rem;
+        }
+        
+        nav::-webkit-scrollbar {
+            height: 2px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 0.5rem;
+            width: max-content;
+        }
+
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--primary-neon);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        /* Container de Telas (SPA) */
+        main {
+            width: 100%;
+            padding: 1rem;
+            flex: 1;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Botões */
+        .btn {
+            background: linear-gradient(135deg, var(--primary-neon), #059669);
+            color: #030705;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 14px var(--primary-glow);
+            font-size: 0.9rem;
+        }
+
+        [data-theme="light"] .btn {
+            color: #ffffff;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary-neon);
+            border: 1px solid var(--primary-neon);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        /* TELA DE LOGIN */
+        .login-container {
+            width: 100%;
+            margin: 1rem auto;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        /* 1. Home */
+        .hero {
+            text-align: center;
+            padding: 1.5rem 0;
+            width: 100%;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            letter-spacing: -1px;
+        }
+
+        .hero h1 span {
+            color: var(--primary-neon);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .hero p {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+        
+        .hero-actions .btn {
+            width: 100%;
+        }
+
+        .live-counter-panel {
+            padding: 1.5rem;
+            width: 100%;
+            margin: 0 auto 2rem auto;
+            text-align: center;
+        }
+
+        .counter-number {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--status-emergencia);
+            text-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .features-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .feature-card {
+            padding: 1.5rem;
+            text-align: left;
+        }
+
+        .feature-card h3 {
+            color: var(--primary-neon);
+            margin-bottom: 0.5rem;
+        }
+
+        /* 2. Mapa adaptado */
+        .map-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .map-container {
+            position: relative;
+            background: #0f1715;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--surface-border);
+            height: 320px;
+            width: 100%;
+        }
+
+        .map-grid-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, var(--primary-neon) 1px, transparent 1px),
+                              linear-gradient(to bottom, var(--primary-neon) 1px, transparent 1px);
+        }
+
+        .map-outline-shape {
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 80%;
+            height: 80%;
+            background: rgba(16, 185, 129, 0.03);
+            border: 2px dashed rgba(16, 185, 129, 0.2);
+            border-radius: 40% 60% 50% 50% / 50% 40% 60% 50%;
+        }
+
+        .map-pin {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            animation: pulsePin 1.5s infinite;
+        }
+
+        @keyframes pulsePin {
+            0% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.5); }
+            70% { transform: translate(-50%, -50%) scale(1.2); box-shadow: 0 0 0 10px transparent; }
+            100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 transparent; }
+        }
+
+        .map-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+        }
+
+        /* 3. Comunidade */
+        .community-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .feed-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .post-card {
+            padding: 1.2rem;
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .post-actions {
+            margin-top: 0.8rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .post-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .post-btn:hover {
+            color: var(--primary-neon);
+        }
+
+        .ranking-list {
+            list-style: none;
+            padding: 0.5rem;
+        }
+
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+
+        /* 4. Painel Administrativo */
+        .dashboard-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            padding: 1.2rem;
+            text-align: center;
+        }
+
+        .stat-card h3 { color: var(--text-muted); font-size: 0.9rem; }
+        .stat-val { font-size: 2rem; font-weight: 800; margin-top: 0.3rem; }
+
+        .admin-table-container {
+            padding: 1.2rem;
+        }
+
+        .admin-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .admin-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: rgba(255,255,255,0.02);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-neon);
+        }
+        
+        .admin-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* 5. Simulador Device Interno Interno */
+        .phone-wrapper {
+            display: flex;
+            justify-content: center;
+            padding: 0.5rem 0;
+        }
+
+        .phone-device {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phone-screen {
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .phone-header {
+            text-align: center;
+            font-weight: 800;
+            color: var(--primary-neon);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .phone-camera-box {
+            height: 140px;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            margin: 0.5rem 0;
+            text-align: center;
+            font-size: 0.85rem;
+            padding: 1rem;
+        }
+
+        /* Campos de Formulário */
+        .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.3rem;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            padding: 0.6rem;
+            color: var(--text-white);
+            outline: none;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="device-wrapper">
+        <div class="device-notch"></div>
+        
+        <div class="device-content">
+            <header>
+                <div class="nav-container">
+                    <div class="nav-top-row">
+                        <div class="logo">🌱 Eco<span>Fogo</span></div>
+                        
+                        <div class="accessibility-bar">
+                            <button class="access-btn" onclick="mudarFonte(-1)" aria-label="Diminuir texto">A-</button>
+                            <button class="access-btn" onclick="mudarFonte(1)" aria-label="Aumentar texto">A+</button>
+                            <button class="access-btn" onclick="alternarTema()" aria-label="Mudar Modo Claro ou Escuro">🌓 Tema</button>
+                        </div>
+                    </div>
+                    
+                    <nav id="main-navigation" style="display: none;">
+                        <ul>
+                            <li><a href="#" class="nav-link active" data-target="home">Home</a></li>
+                            <li><a href="#" class="nav-link" data-target="mapa">Mapa Global</a></li>
+                            <li><a href="#" class="nav-link" data-target="comunidade">Comunidade</a></li>
+                            <li><a href="#" class="nav-link" data-target="admin">Gov Dashboard</a></li>
+                            <li><a href="#" class="nav-link" data-target="app">App Mobile</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </header>
+
+            <main>
+                <section id="login-section" class="view-section active">
+                    <div class="glass-panel login-container">
+                        <h2 style="margin-bottom: 0.5rem;">Acesso Restrito</h2>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Entre com suas credenciais corporativas ou civis para acessar o monitoramento nacional.</p>
+                        
+                        <div class="form-group">
+                            <label for="input-email">Identificação ou E-mail</label>
+                            <input type="email" id="input-email" placeholder="exemplo@ecofogo.gov.br">
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                            <label for="input-pass">Senha de Acesso</label>
+                            <input type="password" id="input-pass" placeholder="••••••••">
+                        </div>
+
+                        <button class="btn" style="width: 100%;" onclick="executarLogin()">Entrar no Sistema</button>
+                    </div>
+                </section>
+
+                <section id="home" class="view-section">
+                    <div class="hero">
+                        <div style="background: rgba(16, 185, 129, 0.1); color: var(--primary-neon); display: inline-block; padding: 0.3rem 0.8rem; border-radius: 50px; font-weight: 700; font-size: 0.75rem; margin-bottom: 0.8rem;">TECNOLOGIA DE IMPACTO NACIONAL</div>
+                        <h1>Eco<span>Fogo</span></h1>
+                        <p>Inteligência de dados e engajamento civil conectados diretamente ao Corpo de Bombeiros e Defesa Civil para extinguir incêndios em minutos em qualquer região do Brasil.</p>
+                        <div class="hero-actions">
+                            <button class="btn change-view-btn" data-target="app">Registrar Denúncia</button>
+                            <button class="btn btn-outline change-view-btn" data-target="mapa">Ver Painel Operacional</button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel live-counter-panel">
+                        <h3>Focos de Incêndio Ativos no País</h3>
+                        <div class="counter-number" id="global-counter">142</div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Dados atualizados em tempo real por satélite e denúncias civis</p>
+                    </div>
+
+                    <div class="features-grid">
+                        <div class="glass-panel feature-card">
+                            <h3>📍 GPS Automatizado</h3>
+                            <p>Coordenadas exatas obtidas no momento da captura da imagem, eliminando erros de localização em matas ou estradas federais.</p>
+                        </div>
+                        <div class="glass-panel feature-card">
+                            <h3>📸 Reconhecimento por Imagem</h3>
+                            <p>IA integrada que valida a presença de fumaça ou fogo, evitando alertas falsos e organizando prioridades de urgência.</p>
+                        </div>
+                        <div class="glass-panel feature-card">
+                            <h3>⚡ Integração Federativa</h3>
+                            <p>A denúncia cai de forma simultânea no painel do batalhão de bombeiros mais próximo e na prefeitura local.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="mapa" class="view-section">
+                    <h2 style="margin-bottom: 1rem; font-size: 1.3rem;">Painel de Controle Espacial</h2>
+                    <div class="map-wrapper">
+                        <div class="map-container" id="brasil-map">
+                            <div class="map-grid-bg"></div>
+                            <div class="map-outline-shape"></div>
+                        </div>
+                        <div class="map-sidebar">
+                            <div class="glass-panel" style="padding: 1rem;">
+                                <h4 style="color: var(--primary-neon); font-size: 0.9rem;">Legenda de Risco</h4>
+                                <div style="display:flex; justify-content: space-between; margin-top:0.5rem; font-size: 0.8rem;">
+                                    <span style="color: var(--status-emergencia);">● Crítico</span>
+                                    <span style="color: var(--status-andamento);">● Resposta</span>
+                                    <span style="color: var(--status-resolvido);">● Contido</span>
+                                </div>
+                            </div>
+                            <button class="btn" style="width: 100%; font-size: 0.85rem;" onclick="gerarQueimadaAleatoria()">⚡ Forçar Simulação de Satélite</button>
+                            <div class="glass-panel" style="padding: 1rem;">
+                                <h4 style="font-size: 0.9rem;">Últimos Alertas Detectados</h4>
+                                <div id="map-alerts-log" style="font-size:0.75rem; margin-top: 0.5rem; display:flex; flex-direction:column; gap:0.5rem;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="comunidade" class="view-section">
+                    <div class="community-wrapper">
+                        <div>
+                            <div class="glass-panel" style="padding: 1.2rem; margin-bottom: 1.2rem;">
+                                <h3 style="margin-bottom: 0.8rem; font-size: 1.1rem;">Rede de Proteção</h3>
+                                <div class="form-group">
+                                    <textarea id="community-input" rows="3" placeholder="Compartilhe informativos, alertas locais ou ações de prevenção..."></textarea>
+                                </div>
+                                <button class="btn" style="width: 100%;" onclick="postarNaComunidade()">Publicar no Feed</button>
+                            </div>
+                            <div class="feed-container" id="community-feed"></div>
+                        </div>
+                        <div>
+                            <div class="glass-panel" style="padding: 1.2rem;">
+                                <h3 style="font-size: 1.1rem; margin-bottom: 0.3rem;">Protetores do Mês</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.8rem;">Cidadãos com ações validadas.</p>
+                                <ul class="ranking-list" id="ranking-users"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="admin" class="view-section">
+                    <h2 style="margin-bottom: 1rem; font-size: 1.2rem;">Central Integrada de Comando</h2>
+                    <div class="dashboard-grid">
+                        <div class="glass-panel stat-card">
+                            <h3>Alertas Recebidos</h3>
+                            <div class="stat-val" id="stat-total" style="color: var(--text-white);">0</div>
+                        </div>
+                        <div class="glass-panel stat-card">
+                            <h3>Em Atendimento</h3>
+                            <div class="stat-val" id="stat-andamento" style="color: var(--status-andamento);">0</div>
+                        </div>
+                        <div class="glass-panel stat-card">
+                            <h3>Solucionadas</h3>
+                            <div class="stat-val" id="stat-resolvido" style="color: var(--status-resolvido);">0</div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel admin-table-container">
+                        <h3 style="font-size: 1.1rem;">Despacho de Viaturas</h3>
+                        <div class="admin-list" id="admin-table-body"></div>
+                    </div>
+                </section>
+
+                <section id="app" class="view-section">
+                    <div class="phone-wrapper">
+                        <div class="phone-device">
+                            <div class="phone-screen">
+                                <div>
+                                    <div class="phone-header">🌱 ECOFOGO MOBILE</div>
+                                    <p style="font-size:0.75rem; text-align:center; color: var(--text-muted); margin-top:0.3rem;">Canal Direto de Emergência Cidadã</p>
+                                    
+                                    <div class="phone-camera-box" id="app-camera-placeholder">
+                                        📸 Toque no botão abaixo para capturar evidência real do incêndio
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="app-location-input">Localização Atualizada</label>
+                                        <input type="text" id="app-location-input" readonly value="Buscando coordenadas GPS...">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="app-notes-input">Notas / Ponto de Referência</label>
+                                        <textarea id="app-notes-input" rows="2" placeholder="Ex: Próximo à BR-116 Km 40"></textarea>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <button class="btn" style="width: 100%; justify-content: center; margin-bottom: 0.5rem; font-size: 0.85rem;" onclick="dispararFotoSimulada()">Simular Captura de Foto</button>
+                                    <button class="btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, var(--status-emergencia), #b91c1c); color: white; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4); font-size: 0.85rem;" onclick="enviarDenunciaApp()">🚨 ENVIAR ALERTA IMEDIATO</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            incendios: [
+                { id: 1, local: "Sobral - CE", lat: 35, lng: 40, status: "emergencia", timestamp: "14:20", notas: "Fogo avançando em área de mata seca." },
+                { id: 2, local: "Petrolina - PE", lat: 55, lng: 55, status: "andamento", timestamp: "13:45", notas: "Brigadistas locais já em deslocamento." },
+                { id: 3, local: "Palmas - TO", lat: 45, lng: 30, status: "resolvido", timestamp: "11:10", notas: "Incêndio combatido com apoio de aeronaves." }
+            ],
+            comunidade: [
+                { id: 1, usuario: "Carlos Silva", texto: "Moradores unidos limpando aceiros nas propriedades vizinhas aqui em Limoeiro do Norte. Vamos prevenir!", local: "Ceará", time: "Há 10 min", likes: 24 },
+                { id: 2, usuario: "Maria Souza", texto: "Fumaça densa avistada perto da reserva ambiental. Alerta já gerado pelo app EcoFogo!", local: "Mato Grosso", time: "Há 1 hora", likes: 42 }
+            ],
+            ranking: [
+                { nome: "Ana K. Medeiros", alertas: 14 },
+                { nome: "Marcos Oliveira", alertas: 11 },
+                { nome: "Beatriz Costa", alertas: 9 }
+            ],
+            fotoCapturada: false,
+            localizacaoFake: "Fortaleza - CE (Lat: -3.73, Lng: -38.52)"
+        };
+
+        let currentFontSize = 14;
+
+        function mudarFonte(direcao) {
+            currentFontSize += direcao * 1;
+            if (currentFontSize < 11) currentFontSize = 11;
+            if (currentFontSize > 18) currentFontSize = 18;
+            document.documentElement.style.fontSize = `${currentFontSize}px`;
+        }
+
+        function alternarTema() {
+            const html = document.documentElement;
+            if (html.getAttribute('data-theme') === 'light') {
+                html.removeAttribute('data-theme');
+            } else {
+                html.setAttribute('data-theme', 'light');
+            }
+        }
+
+        function executarLogin() {
+            document.getElementById('main-navigation').style.display = 'block';
+            document.getElementById('login-section').classList.remove('active');
+            vincularEventosNavegacao();
+            init();
+            navegarPara('home');
+        }
+
+        function navegarPara(target) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            
+            document.getElementById(target).classList.add('active');
+            const navCorreta = document.querySelector(`nav a[data-target="${target}"]`);
+            if(navCorreta) {
+                navCorreta.classList.add('active');
+                navCorreta.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+
+            if(target === 'app') initAppDevice();
+            document.querySelector('.device-content').scrollTo(0, 0);
+        }
+
+        function vincularEventosNavegacao() {
+            document.querySelectorAll('.nav-link, .change-view-btn').forEach(link => {
+                const novoLink = link.cloneNode(true);
+                link.parentNode.replaceChild(novoLink, link);
+                
+                novoLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const target = novoLink.getAttribute('data-target');
+                    navegarPara(target);
+                });
+            });
+        }
+
+        function init() {
+            renderMapa();
+            renderAdminDashboard();
+            renderComunidade();
+            atualizarContadoresGlobais();
+        }
+
+        function atualizarContadoresGlobais() {
+            const ativos = state.incendios.filter(i => i.status !== 'resolvido').length;
+            document.getElementById('global-counter').innerText = 130 + ativos;
+            
+            document.getElementById('stat-total').innerText = state.incendios.length;
+            document.getElementById('stat-andamento').innerText = state.incendios.filter(i => i.status === 'andamento').length;
+            document.getElementById('stat-resolvido').innerText = state.incendios.filter(i => i.status === 'resolvido').length;
+        }
+
+        function renderMapa() {
+            const mapContainer = document.getElementById('brasil-map');
+            document.querySelectorAll('.map-pin').forEach(pin => pin.remove());
+            const logContainer = document.getElementById('map-alerts-log');
+            logContainer.innerHTML = "";
+
+            state.incendios.forEach(incendio => {
+                const pin = document.createElement('div');
+                pin.className = 'map-pin';
+                pin.style.top = `${incendio.lat}%`;
+                pin.style.left = `${incendio.lng}%`;
+                
+                let corStatus = 'var(--status-emergencia)';
+                if(incendio.status === 'andamento') corStatus = 'var(--status-andamento)';
+                if(incendio.status === 'resolvido') corStatus = 'var(--status-resolvido)';
+                
+                pin.style.backgroundColor = corStatus;
+                pin.style.boxShadow = `0 0 12px ${corStatus}`;
+                pin.setAttribute('tabindex', '0');
+                pin.setAttribute('aria-label', `Foco de Incêndio em ${incendio.local}`);
+
+                pin.onclick = () => {
+                    alert(`🚨 DETALHES DO FOCO\n\nRegião: ${incendio.local}\nStatus: ${incendio.status.toUpperCase()}\nInformação: ${incendio.notes}`);
+                };
+
+                mapContainer.appendChild(pin);
+
+                const itemLog = document.createElement('div');
+                itemLog.innerHTML = `<span style="color:${corStatus}">●</span> [${incendio.timestamp}] ${incendio.local}`;
+                logContainer.appendChild(itemLog);
+            });
+        }
+
+        function gerarQueimadaAleatoria() {
+            const cidades = ["Mato Grosso - MT", "Formosa - BA", "Altamira - PA", "Crato - CE", "Corumbá - MS"];
+            const cidadeAleatoria = cidades[Math.floor(Math.random() * cidades.length)];
+            const novaLat = Math.floor(Math.random() * 50) + 25;
+            const novaLng = Math.floor(Math.random() * 50) + 20;
+
+            const novoFoco = {
+                id: state.incendios.length + 1,
+                local: cidadeAleatoria,
+                lat: novaLat,
+                lng: novaLng,
+                status: "emergencia",
+                timestamp: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}),
+                notes: "Detectado via satélite automático."
+            };
+
+            state.incendios.unshift(novoFoco);
+            atualizarContadoresGlobais();
+            renderMapa();
+            renderAdminDashboard();
+        }
+
+        function renderComunidade() {
+            const feed = document.getElementById('community-feed');
+            feed.innerHTML = "";
+            state.comunidade.forEach(post => {
+                const card = document.createElement('div');
+                card.className = "glass-panel post-card";
+                card.innerHTML = `
+                    <div class="post-header"><span>👤 ${post.usuario} (${post.local})</span><span>${post.time}</span></div>
+                    <p style="font-size:0.9rem; line-height:1.4;">${post.texto}</p>
+                    <div class="post-actions"><button class="post-btn">🔥 Relevante (${post.likes})</button></div>
+                `;
+                feed.appendChild(card);
+            });
+
+            const rankingContainer = document.getElementById('ranking-users');
+            rankingContainer.innerHTML = "";
+            state.ranking.forEach((user, i) => {
+                const item = document.createElement('li');
+                item.className = "ranking-item";
+                item.innerHTML = `<span>${i+1}. ${user.nome}</span><strong>${user.alertas} pts</strong>`;
+                rankingContainer.appendChild(item);
+            });
+        }
+
+        function postarNaComunidade() {
+            const input = document.getElementById('community-input');
+            if(!input.value.trim()) return;
+            state.comunidade.unshift({
+                id: state.comunidade.length + 1,
+                usuario: "Cidadão Anonimizado",
+                texto: input.value,
+                local: "Brasil",
+                time: "Agora mesmo",
+                likes: 0
+            });
+            input.value = "";
+            renderComunidade();
+        }
+
+        function renderAdminDashboard() {
+            const container = document.getElementById('admin-table-body');
+            container.innerHTML = "";
+            state.incendios.forEach(incendio => {
+                const item = document.createElement('div');
+                item.className = "admin-item";
+                let cor = 'var(--status-emergencia)';
+                if(incendio.status === 'andamento') cor = 'var(--status-andamento)';
+                if(incendio.status === 'resolvido') cor = 'var(--status-resolvido)';
+                item.style.borderLeftColor = cor;
+
+                item.innerHTML = `
+                    <div class="admin-item-header">
+                        <strong>📍 ${incendio.local}</strong>
+                        <span class="status-badge" style="background:${cor}; color:#000;">${incendio.status.toUpperCase()}</span>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">${incendio.notes}</p>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function initAppDevice() {
+            document.getElementById('app-location-input').value = state.localizacaoFake;
+        }
+
+        function dispararFotoSimulada() {
+            state.fotoCapturada = true;
+            const box = document.getElementById('app-camera-placeholder');
+            box.style.background = "rgba(16, 185, 129, 0.15)";
+            box.style.borderStyle = "solid";
+            box.innerText = "✅ EVIDÊNCIA CAPTURADA: Incendio_Mata_Ativa.jpg (Análise IA: 94% de fumaça detectada)";
+        }
+
+        function enviarDenunciaApp() {
+            if(!state.fotoCapturada) {
+                alert("Por favor, tire uma foto simulada antes para validação da IA.");
+                return;
+            }
+            const notas = document.getElementById('app-notes-input').value || "Sem observações adicionais.";
+            
+            const novoFoco = {
+                id: state.incendios.length + 1,
+                local: "Fortaleza - CE",
+                lat: 40,
+                lng: 48,
+                status: "emergencia",
+                timestamp: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}),
+                notes: notas
+            };
+
+            state.incendios.unshift(novoFoco);
+            state.fotoCapturada = false;
+            document.getElementById('app-notes-input').value = "";
+            
+            const box = document.getElementById('app-camera-placeholder');
+            box.style.background = "rgba(255,255,255,0.05)";
+            box.style.borderStyle = "dashed";
+            box.innerText = "📸 Toque no botão abaixo para capturar evidência real do incêndio";
+
+            alert("🚨 ALERTA PROTOCOLADO!\n\nSeu chamado foi distribuído via geoprocessamento estratégico ao Corpo de Bombeiros mais próximo.");
+            init();
+            navegarPara('home');
+        }
+    </script>
+</body>
+</html>
